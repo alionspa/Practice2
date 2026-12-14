@@ -1,0 +1,25 @@
+# Збірка Maven
+target/
+
+# Логи Logback
+logs/
+*.log
+*.log.gz
+
+# Скомпільовані файли Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Налаштування IntelliJ IDEA та інших IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+out/
+.vscode/
+
+# Системні файли ОС
+.DS_Store
+Thumbs.db
