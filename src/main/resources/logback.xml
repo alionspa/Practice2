@@ -20,8 +20,6 @@
     <!-- 2. Appender для файлу (повний лог із сучасною політикою ротації) -->
     <appender name="RollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOGS_DIR}/app.log</file>
-
-        <!-- Використовуємо SizeAndTimeBasedRollingPolicy замість застарілого SizeAndTimeBasedFNATP -->
         <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
             <fileNamePattern>${LOGS_DIR}/app.%d{yyyy-MM-dd}.%i.log.gz</fileNamePattern>
             <maxFileSize>10MB</maxFileSize>

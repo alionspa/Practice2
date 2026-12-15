@@ -1,0 +1,48 @@
+name: Java CI with Maven & SonarCloud
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+  workflow_dispatch: # Дозволяє запускати збірку вручну кнопкою в інтерфейсі GitHub
+
+jobs:
+  build-and-analyze:
+    name: Build, Test & SonarCloud
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Завантажуємо код із гілки master (fetch-depth: 0 потрібен для коректного git blame у SonarCloud)
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # 2. Встановлюємо JDK 25 (відповідно до <maven.compiler.release>25</maven.compiler.release> у pom.xml)
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: maven
+
+      # 3. Збираємо проєкт, запускаємо тести, JaCoCo та відправляємо аналіз у SonarCloud
+      - name: Build, Test and Analyze with SonarCloud
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: >
+          mvn -B clean verify sonar:sonar
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.organization=alionspa
+          -Dsonar.projectKey=alionspa_Practice2
+
+      # 4. Зберігаємо зібраний JAR та звіт покриття JaCoCo як артефакти збірки
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: practice2-build-artifacts
+          path: |
+            target/*.jar
+            target/site/jacoco/

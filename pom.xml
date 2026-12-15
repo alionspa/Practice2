@@ -13,13 +13,15 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <junit.version>5.11.4</junit.version>
         <main.class>apolyakov.Main</main.class>
-        <argLine></argLine>
 
-        <!-- Настройки SonarQube / SonarCloud -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>alionspa</sonar.organization>
+        <sonar.projectKey>alionspa_Practice2</sonar.projectKey>
         <sonar.projectName>Practice2</sonar.projectName>
-        <!-- Путь к XML-отчёту JaCoCo, чтобы Sonar отобразил ваши 94% покрытия -->
-        <sonar.organization>ваш-ключ-организации</sonar.organization>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml
+        </sonar.coverage.jacoco.xmlReportPaths>
+        <sonar.coverage.exclusions>**/Main.java</sonar.coverage.exclusions>
+
     </properties>
 
     <dependencies>
@@ -55,7 +57,6 @@
                 <version>3.6.1</version>
             </plugin>
 
-
             <!-- Плагін для створення JAR із вказанням точки входу apolyakov.Main -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -71,7 +72,7 @@
                 </configuration>
             </plugin>
 
-<!--            Fat-JAR-->
+            <!--            Fat-JAR-->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -84,7 +85,8 @@
                         </goals>
                         <configuration>
                             <transformers>
-                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                <transformer
+                                        implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>${main.class}</mainClass>
                                 </transformer>
                             </transformers>
@@ -103,9 +105,6 @@
                     </execution>
                 </executions>
             </plugin>
-
-
-
 
             <!-- Плагін JaCoCo для аналізу покриття коду тестами -->
             <plugin>
@@ -134,14 +133,11 @@
                 </executions>
             </plugin>
 
-
-
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
                 <version>5.9.0.7382</version>
             </plugin>
-
 
         </plugins>
     </build>

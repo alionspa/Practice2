@@ -72,13 +72,18 @@
             <goals>
               <goal>report</goal>
             </goals>
-            <configuration>
-              <excludes>
-                <exclude>apolyakov/Main.class</exclude>
-              </excludes>
-            </configuration>
           </execution>
         </executions>
+        <configuration>
+          <excludes>
+            <exclude>apolyakov/Main.class</exclude>
+          </excludes>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.sonarsource.scanner.maven</groupId>
+        <artifactId>sonar-maven-plugin</artifactId>
+        <version>5.9.0.7382</version>
       </plugin>
     </plugins>
   </build>
@@ -106,8 +111,14 @@
   </dependencies>
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
+    <sonar.projectKey>alionspa_Practice2</sonar.projectKey>
+    <sonar.projectName>Practice2</sonar.projectName>
+    <main.class>apolyakov.Main</main.class>
+    <sonar.host.url>https://sonarcloud.io</sonar.host.url>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <junit.version>5.11.4</junit.version>
-    <main.class>apolyakov.Main</main.class>
+    <sonar.organization>alionspa</sonar.organization>
+    <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+    <sonar.coverage.exclusions>**/Main.java</sonar.coverage.exclusions>
   </properties>
 </project>

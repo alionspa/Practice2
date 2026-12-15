@@ -5,16 +5,14 @@ import org.slf4j.LoggerFactory;
 import java.util.Locale;
 import java.util.Properties;
 
-//java -DDATA_TYPE=double -jar target/multiplication-table-1.0-SNAPSHOT.jar
-
-/**
+        /**
  * Точка входу в застосунок для запуску генерації таблиці множення.
  */
 public class Main {
     private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
     private static final String DEFAULT_CONFIG_FILE = "config.properties";
 
-    public static void main(String[] args) {
+    static void main() {
         String dataType = resolveDataType();
         LOGGER.debug("Запуск генерації таблиці множення для типу: {}", dataType);
 
