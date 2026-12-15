@@ -1,5 +1,5 @@
 //java -DDATA_TYPE=double -jar target/multiplication-table-1.0-SNAPSHOT.jar
-// mvn test sonar:sonar -Dsonar.token=14b7d211c898469b2fdb54eca34b4a20f6a6b34b -Dhttps.proxyHost=proxy2 -Dhttps.proxyPort=3128
-// mvn test sonar:sonar "-Dsonar.organization=alionspa" "-Dsonar.projectKey=alionspa_Practice2" "-Dsonar.token=14b7d211c898469b2fdb54eca34b4a20f6a6b34b" "-Dhttps.proxyHost=proxy2" "-Dhttps.proxyPort=3128"
+// mvn test sonar:sonar -Dsonar.token="" -Dhttps.proxyHost=proxy2 -Dhttps.proxyPort=3128
+// mvn test sonar:sonar "-Dsonar.organization=alionspa" "-Dsonar.projectKey=alionspa_Practice2" "-Dsonar.token=""" "-Dhttps.proxyHost=proxy2" "-Dhttps.proxyPort=3128"
 
 // mvn clean test sonar:sonar -Dsonar.branch.name=dev -Dsonar.token=ВАШ_ТОКЕН
