@@ -3,3 +3,21 @@
 // mvn test sonar:sonar "-Dsonar.organization=alionspa" "-Dsonar.projectKey=alionspa_Practice2" "-Dsonar.token=14b7d211c898469b2fdb54eca34b4a20f6a6b34b" "-Dhttps.proxyHost=proxy2" "-Dhttps.proxyPort=3128"
 
 // mvn clean test sonar:sonar -Dsonar.branch.name=dev -Dsonar.token=ВАШ_ТОКЕН
+
+
+
+git checkout main
+git pull origin main
+
+git checkout -b dev
+
+git status
+git add .
+git commit -m "Fix SonarQube issues in Practice2 and build configuration"
+git push -u origin dev
+
+gh pr create --base master --head dev --title "Виправлення зауважень SonarQube" --body "Внесено правки згідно з рекомендаціями SonarCloud"
+
+git checkout master
+git merge dev
+git push origin master
