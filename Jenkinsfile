@@ -45,9 +45,10 @@ pipeline {
     }
 
     post {
-            always {
+        always {
                 // Додає фото Чака Норріса та випадковий факт у консоль і на сторінку збірки
                 chuckNorris()
+        }
         success {
             echo 'Збірку Practice2 та запуск на EC2 успішно завершено!'
         }
