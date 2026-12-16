@@ -10,27 +10,22 @@ pipeline {
     }
 
     stages {
-        stage('Checkout main') {
-            steps {
-                checkout scm
-            }
-        }
 
         stage('Build, Test & Package Fat-JAR') {
             steps {
                 // Збирає проєкт, запускає JUnit-тести, формує звіт JaCoCo та Fat-JAR
-                sh 'mvn clean package'
+                sh 'chmod +x mvnw && ./mvnw clean package'
             }
         }
 
-        /*
+
         // Розкоментуйте цей етап, якщо хочете автоматично надсилати звіт до SonarCloud під час мержу
         stage('SonarQube Cloud Analysis') {
             steps {
-                sh 'mvn sonar:sonar -Dsonar.token=${SONAR_TOKEN}'
+                sh 'mvnw sonar:sonar -Dsonar.token=${SONAR_TOKEN}'
             }
         }
-        */
+
 
         stage('Deploy & Run on EC2') {
             steps {
