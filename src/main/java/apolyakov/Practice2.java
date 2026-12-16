@@ -1,22 +1,5 @@
 package apolyakov;
 
-
-
-//Основные задачи, которые он решает:
-//
-//        1. Чтение конфигурации извне (без правки кода):
-//        • Тип данных считывается из переменной окружения ОС (DATA_TYPE) или системного свойства JVM (-DDATA_TYPE=...).
-//        • Границы диапазона (min, max) и шаг (increment) загружаются из файла config.properties.
-//        2. Валидация и защита от ошибок:
-//        • Проверяет, что переданные числа укладываются в границы выбранного типа (например, не превышают 127 для byte), что шаг больше нуля, а минимум не больше максимума.
-//        3. Точные вычисления (BigDecimal):
-//        • Использует BigDecimal при прибавлении шага и умножении, чтобы избежать накопления погрешностей округления, характерных для float и double в циклах.
-//        4. Форматирование вывода:
-//        • Выводит целые числа без дробной части, а числа с плавающей точкой (float/double) округляет до 2 знаков после точки и выстраивает их в виде таблицы с табуляцией.
-
-
-
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,26 +24,29 @@ public class Practice2 {
      * @param fileName ім'я файлу конфігурації
      * @return об'єкт {@link Properties} із завантаженими парами ключ-значення
      * @throws IllegalArgumentException якщо ім'я файлу порожнє/null або файл не знайдено в ресурсах
-     * @throws RuntimeException         якщо сталася помилка вводу-виводу під час читання
+     * @throws UncheckedIOException     якщо сталася помилка вводу-виводу під час читання
      */
-    public  Properties loadProperties(String fileName) {
-        // Захист від null або порожнього імені файлу
+    public Properties loadProperties(String fileName) {
         if (fileName == null || fileName.isBlank()) {
             throw new IllegalArgumentException("Ім'я файлу конфігурації не може бути null або порожнім");
         }
 
+        // Прибираємо початковий слеш, якщо його передали (наприклад, "/config.properties"),
+        // оскільки ClassLoader.getResourceAsStream вимагає відносний шлях
+        String normalizedFileName = fileName.trim().startsWith("/")
+                ? fileName.trim().substring(1)
+                : fileName.trim();
+
         Properties props = new Properties();
-        // Використовуємо try-with-resources для автоматичного закриття потоку InputStream
-        try (InputStream input = Practice2.class.getClassLoader().getResourceAsStream(fileName)) {
+        try (InputStream input = Practice2.class.getClassLoader().getResourceAsStream(normalizedFileName)) {
             if (input == null) {
-                // Логування критичної помилки
-                LOGGER.error("Файл конфігурації не знайдено: {}", fileName);
-                throw new IllegalArgumentException("Файл не знайдено: " + fileName);
+                LOGGER.error("Файл конфігурації не знайдено: {}", normalizedFileName);
+                throw new IllegalArgumentException("Файл не знайдено: " + normalizedFileName);
             }
             props.load(input);
-            LOGGER.debug("Конфігурацію успішно завантажено з {}", fileName);
+            LOGGER.debug("Конфігурацію успішно завантажено з {}", normalizedFileName);
         } catch (IOException e) {
-            LOGGER.error("Помилка читання файлу властивостей: {}", fileName, e);
+            LOGGER.error("Помилка читання файлу властивостей: {}", normalizedFileName, e);
             throw new UncheckedIOException("Помилка читання властивостей", e);
         }
         return props;
@@ -75,7 +61,7 @@ public class Practice2 {
      * @param maxStr кінцеве значення діапазону у вигляді рядка
      * @param incStr крок (інкремент) у вигляді рядка
      * @return відформатована таблиця множення у вигляді рядка
-     * @throws IllegalArgumentException якщо дані некоректні, крок <= 0 або min > max
+     * @throws IllegalArgumentException якщо дані некоректні, крок <= 0, min > max або сталося переповнення типу
      */
     public String generateTable(String type, String minStr, String maxStr, String incStr) {
         if (type == null || minStr == null || maxStr == null || incStr == null) {
@@ -84,12 +70,10 @@ public class Practice2 {
 
         String normalizedType = type.trim().toLowerCase(Locale.ROOT);
 
-        // Парсимо та валідуємо вхідні рядки відповідно до вказаного типу даних
         BigDecimal min = parseAndValidate(normalizedType, minStr);
         BigDecimal max = parseAndValidate(normalizedType, maxStr);
         BigDecimal inc = parseAndValidate(normalizedType, incStr);
 
-        // Перевіряємо логічну коректність меж та кроку, щоб уникнути нескінченного циклу
         if (inc.compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Інкремент має бути більшим за 0");
         }
@@ -100,15 +84,15 @@ public class Practice2 {
         StringBuilder sb = new StringBuilder();
         sb.append(String.format("Таблиця множення (тип: %s)%n", normalizedType));
 
-        // Вкладені цикли для обчислення добутків усіх комбінацій чисел від min до max з кроком inc
         for (BigDecimal i = min; i.compareTo(max) <= 0; i = i.add(inc)) {
             boolean first = true;
             for (BigDecimal j = min; j.compareTo(max) <= 0; j = j.add(inc)) {
-                if (!first) sb.append("\t");
+                if (!first) {
+                    sb.append("\t");
+                }
                 sb.append(formatNumber(normalizedType, i.multiply(j)));
                 first = false;
             }
-            // Перехід на новий рядок після завершення кожного рядка таблиці
             sb.append(System.lineSeparator());
         }
         return sb.toString();
@@ -121,11 +105,10 @@ public class Practice2 {
      * @param type  тип даних
      * @param value рядкове представлення числа
      * @return число у форматі {@link BigDecimal}
-     * @throws NumberFormatException    якщо рядок не є числом або виходить за межі типу (наприклад, > 127 для byte)
+     * @throws NumberFormatException    якщо рядок не є скінченним числом або виходить за межі типу
      * @throws IllegalArgumentException якщо передано непідтримуваний тип даних
      */
     private BigDecimal parseAndValidate(String type, String value) {
-        //  Обрізаємо випадкові пробіли на початку та в кінці рядка перед парсингом
         String trimmedValue = value.trim();
 
         return switch (type) {
@@ -133,8 +116,20 @@ public class Practice2 {
             case "short" -> BigDecimal.valueOf(Short.parseShort(trimmedValue));
             case "int" -> BigDecimal.valueOf(Integer.parseInt(trimmedValue));
             case "long" -> BigDecimal.valueOf(Long.parseLong(trimmedValue));
-            case "float" -> BigDecimal.valueOf(Float.parseFloat(trimmedValue));
-            case "double" -> BigDecimal.valueOf(Double.parseDouble(trimmedValue));
+            case "float" -> {
+                float parsedFloat = Float.parseFloat(trimmedValue);
+                if (!Float.isFinite(parsedFloat)) {
+                    throw new NumberFormatException("Значення float має бути скінченним числом: " + trimmedValue);
+                }
+                yield BigDecimal.valueOf(parsedFloat);
+            }
+            case "double" -> {
+                double parsedDouble = Double.parseDouble(trimmedValue);
+                if (!Double.isFinite(parsedDouble)) {
+                    throw new NumberFormatException("Значення double має бути скінченним числом: " + trimmedValue);
+                }
+                yield BigDecimal.valueOf(parsedDouble);
+            }
             default -> throw new IllegalArgumentException("Непідтримуваний тип даних: " + type);
         };
     }
@@ -146,13 +141,19 @@ public class Practice2 {
      * @param type тип даних
      * @param val  обчислене значення добутку
      * @return відформатований рядок
+     * @throws IllegalArgumentException якщо результат множення виходить за межі типу {@code long}
      */
     private String formatNumber(String type, BigDecimal val) {
         return switch (type) {
-            case "byte", "short", "int", "long" -> String.valueOf(val.longValue());
-            // Правка 4: Фіксуємо Locale.US, щоб роздільником завжди була крапка (0.25), незалежно від ОС
             case "float", "double" -> String.format(Locale.US, "%.2f", val.doubleValue());
-            default -> val.toString();
+            default -> {
+                try {
+                    // Використовуємо longValueExact(), щоб перехопити переповнення при множенні великих long
+                    yield String.valueOf(val.longValueExact());
+                } catch (ArithmeticException e) {
+                    throw new IllegalArgumentException("Переповнення значення при множенні: " + val, e);
+                }
+            }
         };
     }
 }
