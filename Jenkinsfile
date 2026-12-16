@@ -2,10 +2,9 @@ pipeline {
     agent any
 
     environment {
-        APP_DIR   = '/opt/practice2'
+        APP_DIR   = '/var/lib/jenkins/practice2'
         JAR_FILE  = 'Practice2-1.0-SNAPSHOT.jar'
         DATA_TYPE = 'int'
-        // Розкоментуйте рядок нижче, якщо додали токен SonarQube до Credentials Jenkins
         SONAR_TOKEN = credentials('sonar-token')
     }
 
