@@ -22,7 +22,7 @@ pipeline {
         // Розкоментуйте цей етап, якщо хочете автоматично надсилати звіт до SonarCloud під час мержу
         stage('SonarQube Cloud Analysis') {
             steps {
-                sh 'mvnw sonar:sonar -Dsonar.token=${SONAR_TOKEN}'
+                sh './mvnw sonar:sonar -Dsonar.token=${SONAR_TOKEN}'
             }
         }
 
