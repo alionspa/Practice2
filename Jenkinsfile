@@ -2,42 +2,37 @@ pipeline {
     agent any
 
     environment {
-        APP_DIR   = '/var/lib/jenkins/practice2'
-        JAR_FILE  = 'Practice2-1.0-SNAPSHOT.jar'
-        DATA_TYPE = 'int'
+        APP_DIR     = '/var/lib/jenkins/practice2'
+        JAR_FILE    = 'Practice2-1.0-SNAPSHOT.jar'
+        DATA_TYPE   = 'int'
         SONAR_TOKEN = credentials('sonar-token')
     }
 
     stages {
-
         stage('Build, Test & Package Fat-JAR') {
             steps {
-                // Збирає проєкт, запускає JUnit-тести, формує звіт JaCoCo та Fat-JAR
                 sh 'chmod +x mvnw && ./mvnw clean package'
             }
         }
 
-
-        // Розкоментуйте цей етап, якщо хочете автоматично надсилати звіт до SonarCloud під час мержу
         stage('SonarQube Cloud Analysis') {
             steps {
-                sh './mvnw sonar:sonar -Dsonar.token=${SONAR_TOKEN}'
+                sh './mvnw sonar:sonar'
             }
         }
 
-
         stage('Deploy & Run on EC2') {
             steps {
-                sh '''
-                    mkdir -p ${APP_DIR}
-                    # Копіюємо саме Fat-JAR (виключаючи original-*.jar)
-                    cp target/${JAR_FILE} ${APP_DIR}/${JAR_FILE}
+                sh '''#!/bin/bash
+                    set -e
+                    set -o pipefail
 
-                    # Зупиняємо попередній процес, якщо застосунок працював у фоні
-                    pkill -f "${JAR_FILE}" || true
+                    mkdir -p "${APP_DIR}"
+                    cp "target/${JAR_FILE}" "${APP_DIR}/${JAR_FILE}"
 
-                    # Запускаємо консольну програму на EC2 та зберігаємо вивід у лог
-                    BUILD_ID=dontKillMe java -DDATA_TYPE=${DATA_TYPE} -jar ${APP_DIR}/${JAR_FILE} | tee ${APP_DIR}/output.log
+                    pkill -f "[${JAR_FILE:0:1}]${JAR_FILE:1}" || true
+
+                    java -DDATA_TYPE="${DATA_TYPE}" -jar "${APP_DIR}/${JAR_FILE}" | tee "${APP_DIR}/output.log"
                 '''
             }
         }
@@ -45,8 +40,8 @@ pipeline {
 
     post {
         always {
-                // Додає фото Чака Норріса та випадковий факт у консоль і на сторінку збірки
-                chuckNorris()
+            junit allowEmptyResults: true, testResults: '**/target/surefire-reports/*.xml'
+            chuckNorris()
         }
         success {
             echo 'Збірку Practice2 та запуск на EC2 успішно завершено!'

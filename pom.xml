@@ -4,35 +4,37 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- Координати проєкту в Maven -->
     <groupId>apolyakov</groupId>
     <artifactId>Practice2</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
+        <!-- Цільова версія Java та кодування вихідних файлів -->
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <junit.version>5.11.4</junit.version>
         <main.class>apolyakov.Main</main.class>
 
+        <!-- Налаштування інтеграції з SonarQube Cloud -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <sonar.organization>alionspa</sonar.organization>
         <sonar.projectKey>alionspa_Practice2</sonar.projectKey>
         <sonar.projectName>Practice2</sonar.projectName>
-        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml
-        </sonar.coverage.jacoco.xmlReportPaths>
+        <!-- Шлях до XML-звіту JaCoCo для відображення покриття коду в SonarCloud -->
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <!-- Виключаємо точку входу Main.java із розрахунку покриття в SonarCloud -->
         <sonar.coverage.exclusions>**/Main.java</sonar.coverage.exclusions>
-
     </properties>
 
     <dependencies>
-        <!-- Логування SLF4J + Logback (версія 1.6.8 без CVE) -->
+        <!-- Бібліотека логування SLF4J + Logback -->
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
-            <version>1.6.8</version>
+            <version>1.6.9</version>
         </dependency>
 
-        <!-- Source: https://mvnrepository.com/artifact/org.junit.jupiter/junit-jupiter -->
+        <!-- Фреймворк модульного тестування JUnit 6 (використовується лише під час тестів) -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -43,36 +45,28 @@
 
     <build>
         <plugins>
-            <!-- Плагін компіляції під вказану версію Java -->
+            <!-- Компіляція вихідного коду під вказану версію Java -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.16.0</version>
             </plugin>
 
-            <!-- Плагін для запуску JUnit 5 тестів через mvn test -->
+            <!-- Запуск модульних тестів JUnit під час фази mvn test -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.6.1</version>
             </plugin>
 
-            <!-- Плагін для створення JAR із вказанням точки входу apolyakov.Main -->
+            <!-- Базове пакування проєкту в стандартний JAR -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.5.1</version>
-                <configuration>
-                    <archive>
-                        <manifest>
-                            <addClasspath>true</addClasspath>
-                            <mainClass>${main.class}</mainClass>
-                        </manifest>
-                    </archive>
-                </configuration>
             </plugin>
 
-            <!--            Fat-JAR-->
+            <!-- Збірка автономного Fat-JAR з усіма залежностями всередині -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
@@ -84,24 +78,26 @@
                             <goal>shade</goal>
                         </goals>
                         <configuration>
-                            <!-- 1. Не создавать временный dependency-reduced-pom.xml -->
+                            <!-- Не створювати тимчасовий файл dependency-reduced-pom.xml у корені проєкту -->
                             <createDependencyReducedPom>false</createDependencyReducedPom>
 
+                            <!-- Запис головного класу Main у маніфест MANIFEST.MF підсумкового JAR -->
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>${main.class}</mainClass>
                                 </transformer>
                             </transformers>
 
+                            <!-- Фільтрація службових файлів сторонніх бібліотек для уникнення конфліктів та попереджень -->
                             <filters>
                                 <filter>
                                     <artifact>*:*</artifact>
                                     <excludes>
-                                        <!-- Убираем подписи безопасности чужих JAR -->
+                                        <!-- Видаляємо криптографічні підписи чужих JAR-файлів -->
                                         <exclude>META-INF/*.SF</exclude>
                                         <exclude>META-INF/*.DSA</exclude>
                                         <exclude>META-INF/*.RSA</exclude>
-                                        <!-- 2. Исключаем module-info.class и чужие манифесты, чтобы убрать WARNING -->
+                                        <!-- Виключаємо дескриптори модулів та чужі маніфести -->
                                         <exclude>module-info.class</exclude>
                                         <exclude>META-INF/versions/*/module-info.class</exclude>
                                         <exclude>META-INF/MANIFEST.MF</exclude>
@@ -113,23 +109,26 @@
                 </executions>
             </plugin>
 
-            <!-- Плагін JaCoCo для аналізу покриття коду тестами -->
+            <!-- Аналіз покриття коду тестами та генерація звітів JaCoCo -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>0.8.16</version>
                 <configuration>
+                    <!-- Виключаємо клас Main зі звіту JaCoCo -->
                     <excludes>
                         <exclude>apolyakov/Main.class</exclude>
                     </excludes>
                 </configuration>
                 <executions>
+                    <!-- Підключення агента JaCoCo перед запуском тестів -->
                     <execution>
                         <id>prepare-agent</id>
                         <goals>
                             <goal>prepare-agent</goal>
                         </goals>
                     </execution>
+                    <!-- Формування HTML та XML звітів після виконання тестів -->
                     <execution>
                         <id>report</id>
                         <phase>test</phase>
@@ -140,13 +139,12 @@
                 </executions>
             </plugin>
 
+            <!-- Сканер Maven для відправлення результатів аналізу в SonarQube Cloud -->
             <plugin>
                 <groupId>org.sonarsource.scanner.maven</groupId>
                 <artifactId>sonar-maven-plugin</artifactId>
                 <version>5.9.0.7382</version>
             </plugin>
-
         </plugins>
     </build>
-
 </project>

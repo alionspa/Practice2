@@ -9,13 +9,13 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.StringJoiner;
 
 /**
  * Клас для генерації таблиці множення для різних числових типів даних
  * на основі налаштувань із конфігураційного файлу та змінних оточення.
  */
 public class Practice2 {
-    // Логер для запису службових повідомлень та помилок класу
     private static final Logger LOGGER = LoggerFactory.getLogger(Practice2.class);
 
     /**
@@ -31,11 +31,10 @@ public class Practice2 {
             throw new IllegalArgumentException("Ім'я файлу конфігурації не може бути null або порожнім");
         }
 
-        // Прибираємо початковий слеш, якщо його передали (наприклад, "/config.properties"),
-        // оскільки ClassLoader.getResourceAsStream вимагає відносний шлях
-        String normalizedFileName = fileName.trim().startsWith("/")
-                ? fileName.trim().substring(1)
-                : fileName.trim();
+        String trimmedName = fileName.trim();
+        String normalizedFileName = trimmedName.startsWith("/")
+                ? trimmedName.substring(1)
+                : trimmedName;
 
         Properties props = new Properties();
         try (InputStream input = Practice2.class.getClassLoader().getResourceAsStream(normalizedFileName)) {
@@ -85,29 +84,15 @@ public class Practice2 {
         sb.append(String.format("Таблиця множення (тип: %s)%n", normalizedType));
 
         for (BigDecimal i = min; i.compareTo(max) <= 0; i = i.add(inc)) {
-            boolean first = true;
+            StringJoiner rowJoiner = new StringJoiner("\t");
             for (BigDecimal j = min; j.compareTo(max) <= 0; j = j.add(inc)) {
-                if (!first) {
-                    sb.append("\t");
-                }
-                sb.append(formatNumber(normalizedType, i.multiply(j)));
-                first = false;
+                rowJoiner.add(formatNumber(normalizedType, i.multiply(j)));
             }
-            sb.append(System.lineSeparator());
+            sb.append(rowJoiner).append(System.lineSeparator());
         }
         return sb.toString();
     }
 
-    /**
-     * Перевіряє, чи відповідає рядок межам і формату вказаного примітивного типу,
-     * та конвертує його у {@link BigDecimal}.
-     *
-     * @param type  тип даних
-     * @param value рядкове представлення числа
-     * @return число у форматі {@link BigDecimal}
-     * @throws NumberFormatException    якщо рядок не є скінченним числом або виходить за межі типу
-     * @throws IllegalArgumentException якщо передано непідтримуваний тип даних
-     */
     private BigDecimal parseAndValidate(String type, String value) {
         String trimmedValue = value.trim();
 
@@ -134,26 +119,33 @@ public class Practice2 {
         };
     }
 
-    /**
-     * Форматує результат множення для виводу: цілі числа виводить без дробової частини,
-     * а числа з плаваючою крапкою округлює до 2 знаків після крапки.
-     *
-     * @param type тип даних
-     * @param val  обчислене значення добутку
-     * @return відформатований рядок
-     * @throws IllegalArgumentException якщо результат множення виходить за межі типу {@code long}
-     */
     private String formatNumber(String type, BigDecimal val) {
-        return switch (type) {
-            case "float", "double" -> String.format(Locale.US, "%.2f", val.doubleValue());
-            default -> {
-                try {
-                    // Використовуємо longValueExact(), щоб перехопити переповнення при множенні великих long
-                    yield String.valueOf(val.longValueExact());
-                } catch (ArithmeticException e) {
-                    throw new IllegalArgumentException("Переповнення значення при множенні: " + val, e);
+        try {
+            return switch (type) {
+                case "byte" -> String.valueOf(val.byteValueExact());
+                case "short" -> String.valueOf(val.shortValueExact());
+                case "int" -> String.valueOf(val.intValueExact());
+                case "long" -> String.valueOf(val.longValueExact());
+                case "float" -> {
+                    float f = val.floatValue();
+                    if (!Float.isFinite(f)) {
+                        throw new ArithmeticException("Float overflow");
+                    }
+                    yield String.format(Locale.US, "%.2f", f);
                 }
-            }
-        };
+                case "double" -> {
+                    double d = val.doubleValue();
+                    if (!Double.isFinite(d)) {
+                        throw new ArithmeticException("Double overflow");
+                    }
+                    yield String.format(Locale.US, "%.2f", d);
+                }
+                default -> throw new IllegalArgumentException("Непідтримуваний тип даних: " + type);
+            };
+        } catch (ArithmeticException e) {
+            throw new IllegalArgumentException(
+                    String.format("Переповнення типу %s при множенні: %s", type, val), e
+            );
+        }
     }
 }

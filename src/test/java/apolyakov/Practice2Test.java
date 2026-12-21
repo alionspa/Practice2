@@ -22,11 +22,9 @@ class Practice2Test {
         calculator = new Practice2();
     }
 
-    // Тестуємо всі підтримувані типи даних, стійкість до пробілів, регістру та таблицю 1x1
     @ParameterizedTest(name = "{0}: [{2}..{3}] з кроком {4}")
     @DisplayName("Успішна генерація таблиці множення для всіх підтримуваних типів")
     @CsvSource(delimiter = '|', value = {
-            // Формат: Назва кейсу | тип | min | max | крок | очікувані фрагменти (через ';')
             "Цілі byte                 | byte   | 2   | 3   | 1   | 4\t6 ; 6\t9",
             "Цілі short                | short  | 10  | 11  | 1   | 100\t110 ; 110\t121",
             "Цілі int                  | int    | 1   | 3   | 1   | 1\t2\t3 ; 2\t4\t6 ; 3\t6\t9",
@@ -43,13 +41,11 @@ class Practice2Test {
         String result = calculator.generateTable(type, min, max, inc);
         String expectedHeaderType = type.trim().toLowerCase(Locale.ROOT);
 
-        // Перевіряємо наявність заголовка з нормалізованим типом даних
         assertTrue(
                 result.contains("Таблиця множення (тип: " + expectedHeaderType + ")"),
                 () -> String.format("[%s] Відсутній або неправильний заголовок таблиці:%n%s", caseName, result)
         );
 
-        // Перевіряємо кожен очікуваний рядок/значення (завдяки Locale.US для дробових завжди крапка)
         for (String part : expectedParts.split(";")) {
             String trimmed = part.trim();
             assertTrue(
@@ -59,32 +55,35 @@ class Practice2Test {
         }
     }
 
-    // Тестуємо валідацію вхідних параметрів, переповнення та нескінченні числа
     @ParameterizedTest(name = "{0} -> ({1}, {2}, {3}, {4})")
     @DisplayName("Викидання IllegalArgumentException при некоректних, граничних або null даних")
     @CsvSource(nullValues = "NULL", value = {
-            "Початкове > кінцевого,           int,    5,          1,          1",
-            "Порожній тип даних,              '',     1,          5,          1",
-            "Тип із одних пробілів,           '   ',  1,          5,          1",
-            "Порожній min,                    int,    '',         5,          1",
-            "Min із одних пробілів,           int,    '  ',       5,          1",
-            "Нечисловий ввід,                 int,    abc,        5,          1",
-            "Неприпустимий тип,               string, 1,          5,          1",
-            "Нульовий крок,                   int,    1,          5,          0",
-            "Дробовий крок для int,           int,    1,          5,          0.5",
-            "Дробове значення для int,        int,    1.0,        5,          1",
-            "Від'ємний крок,                  int,    1,          5,         -1",
-            "Переповнення byte (>127),        byte,   1,          200,        1",
-            "Переповнення long при множенні,  long,   4000000000, 4000000001, 1",
-            "Дробове число для int,           int,    1.5,        5,          1",
-            "Infinity для float,              float,  Infinity,   5.0,        1.0",
-            "NaN для float,                   float,  NaN,        5.0,        1.0",
-            "Infinity для double,             double, 1.0,        Infinity,   1.0",
-            "NaN для double,                  double, 1.0,        NaN,        1.0",
-            "Null замість типу,               NULL,   1,          5,          1",
-            "Null замість min,                int,    NULL,       5,          1",
-            "Null замість max,                int,    1,          NULL,       1",
-            "Null замість кроку,              int,    1,          5,          NULL"
+            "Початкове > кінцевого,            int,    5,          1,          1",
+            "Порожній тип даних,               '',     1,          5,          1",
+            "Тип із одних пробілів,            '   ',  1,          5,          1",
+            "Порожній min,                     int,    '',         5,          1",
+            "Min із одних пробілів,            int,    '  ',       5,          1",
+            "Нечисловий ввід,                  int,    abc,        5,          1",
+            "Неприпустимий тип,                string, 1,          5,          1",
+            "Нульовий крок,                    int,    1,          5,          0",
+            "Від'ємний крок,                   int,    1,          5,         -1",
+            "Дробовий крок для int,            int,    1,          5,          0.5",
+            "Дробове значення для int,         int,    1.5,        5,          1",
+            "Вихід byte за межі при парсингу,  byte,   1,          200,        1",
+            "Переповнення byte при множенні,   byte,   11,         12,         1",
+            "Переповнення short при множенні,  short,  200,        201,        1",
+            "Переповнення int при множенні,    int,    50000,      50001,      1",
+            "Переповнення long при множенні,   long,   4000000000, 4000000001, 1",
+            "Переповнення float при множенні,  float,  1e20,       2e20,       1e20",
+            "Переповнення double при множенні, double, 1e200,      2e200,      1e200",
+            "Infinity для float,               float,  Infinity,   5.0,        1.0",
+            "NaN для float,                    float,  NaN,        5.0,        1.0",
+            "Infinity для double,              double, 1.0,        Infinity,   1.0",
+            "NaN для double,                   double, 1.0,        NaN,        1.0",
+            "Null замість типу,                NULL,   1,          5,          1",
+            "Null замість min,                 int,    NULL,       5,          1",
+            "Null замість max,                 int,    1,          NULL,       1",
+            "Null замість кроку,               int,    1,          5,          NULL"
     })
     void testInvalidInputsThrowException(
             String reason, String type, String min, String max, String inc) {
