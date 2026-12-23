@@ -31,12 +31,13 @@ pipeline {
 
                     mkdir -p "${APP_DIR}"
                     cp "target/${JAR_FILE}" "${APP_DIR}/${JAR_FILE}"
+                    cd "${APP_DIR}"
 
                     # Завершуємо завислі копії, не зачіпаючи поточний процес bash
                     pkill -f "[${JAR_FILE:0:1}]${JAR_FILE:1}" || true
 
-                    # Запуск консольної утиліти зі збереженням логу та перевіркою коду повернення Java
-                    java -DDATA_TYPE="${DATA_TYPE}" -jar "${APP_DIR}/${JAR_FILE}" | tee "${APP_DIR}/output.log"
+                    # Запуск консольної утиліти у робочій теці з явною кодировкою UTF-8
+                    java -Dfile.encoding=UTF-8 -DLOGS_DIR="${APP_DIR}/logs" -DDATA_TYPE="${DATA_TYPE}" -jar "${JAR_FILE}" | tee "${APP_DIR}/output.log"
                 '''
             }
         }

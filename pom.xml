@@ -4,6 +4,7 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+
     <!-- Координати проєкту в Maven -->
     <groupId>apolyakov</groupId>
     <artifactId>Practice2</artifactId>
@@ -59,11 +60,18 @@
                 <version>3.6.1</version>
             </plugin>
 
-            <!-- Базове пакування проєкту в стандартний JAR -->
+            <!-- Базове пакування проєкту в стандартний JAR із зазначенням точки входу -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.5.1</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>${main.class}</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
             </plugin>
 
             <!-- Збірка автономного Fat-JAR з усіма залежностями всередині -->
