@@ -31,6 +31,8 @@ pipeline {
 
                     mkdir -p "${APP_DIR}"
                     cp "target/${JAR_FILE}" "${APP_DIR}/${JAR_FILE}"
+                    # Копіюємо config.properties поруч із JAR (якщо його ще немає на сервері)
+                    cp -n "src/main/resources/config.properties" "${APP_DIR}/config.properties" || true
                     cd "${APP_DIR}"
 
                     # Завершуємо завислі копії, не зачіпаючи поточний процес bash

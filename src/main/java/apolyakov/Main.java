@@ -3,6 +3,7 @@ package apolyakov;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.UncheckedIOException;
 import java.util.Locale;
 import java.util.Properties;
 
@@ -11,18 +12,21 @@ import java.util.Properties;
  */
 public class Main {
     private static final Logger LOGGER = LoggerFactory.getLogger(Main.class);
+    private static final String CONFIG_FILE_KEY = "CONFIG_FILE";
     private static final String DEFAULT_CONFIG_FILE = "config.properties";
     private static final String DATA_TYPE_KEY = "DATA_TYPE";
     private static final String DEFAULT_DATA_TYPE = "int";
 
     public static void main() {
-        String dataType = resolveDataType();
-        LOGGER.debug("Запуск генерації таблиці множення для типу: {}", dataType);
+        String dataType = resolveSetting(DATA_TYPE_KEY, DEFAULT_DATA_TYPE).toLowerCase(Locale.ROOT);
+        String configFile = resolveSetting(CONFIG_FILE_KEY, DEFAULT_CONFIG_FILE);
+
+        LOGGER.debug("Запуск генерації таблиці множення (тип: '{}', конфіг: '{}')", dataType, configFile);
 
         Practice2 tableGenerator = new Practice2();
 
         try {
-            Properties props = tableGenerator.loadProperties(DEFAULT_CONFIG_FILE);
+            Properties props = tableGenerator.loadProperties(configFile);
 
             String table = tableGenerator.generateTable(
                     dataType,
@@ -33,26 +37,27 @@ public class Main {
 
             LOGGER.info("{}{}", System.lineSeparator(), table);
 
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | UncheckedIOException e) {
             LOGGER.error("Помилка під час генерації таблиці (тип: '{}'): {}", dataType, e.getMessage());
+            System.exit(1);
         }
     }
 
     /**
-     * Визначає тип даних із системної властивості JVM (-DDATA_TYPE=...)
-     * або змінної оточення ОС {@code DATA_TYPE}.
+     * Визначає значення параметра із системної властивості JVM (-DKEY=...)
+     * або змінної оточення ОС, повертаючи значення за замовчуванням, якщо нічого не задано.
      */
-    private static String resolveDataType() {
-        String dataType = System.getProperty(DATA_TYPE_KEY);
+    private static String resolveSetting(String key, String defaultValue) {
+        String value = System.getProperty(key);
 
-        if (dataType == null || dataType.isBlank()) {
-            dataType = System.getenv(DATA_TYPE_KEY);
+        if (value == null || value.isBlank()) {
+            value = System.getenv(key);
         }
 
-        if (dataType == null || dataType.isBlank()) {
-            dataType = DEFAULT_DATA_TYPE;
+        if (value == null || value.isBlank()) {
+            value = defaultValue;
         }
 
-        return dataType.trim().toLowerCase(Locale.ROOT);
+        return value.trim();
     }
 }

@@ -5,8 +5,12 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Locale;
 import java.util.Properties;
 import java.util.StringJoiner;
@@ -19,11 +23,12 @@ public class Practice2 {
     private static final Logger LOGGER = LoggerFactory.getLogger(Practice2.class);
 
     /**
-     * Завантажує файл налаштувань (.properties) із теки ресурсів (classpath).
+     * Завантажує файл налаштувань (.properties) спочатку із зовнішньої файлової системи,
+     * а якщо його там немає — із ресурсів проєкту (classpath).
      *
-     * @param fileName ім'я файлу конфігурації
+     * @param fileName шлях або ім'я файлу конфігурації
      * @return об'єкт {@link Properties} із завантаженими парами ключ-значення
-     * @throws IllegalArgumentException якщо ім'я файлу порожнє/null або файл не знайдено в ресурсах
+     * @throws IllegalArgumentException якщо ім'я файлу порожнє/null або файл не знайдено
      * @throws UncheckedIOException     якщо сталася помилка вводу-виводу під час читання
      */
     public Properties loadProperties(String fileName) {
@@ -32,20 +37,38 @@ public class Practice2 {
         }
 
         String trimmedName = fileName.trim();
-        String normalizedFileName = trimmedName.startsWith("/")
+        Properties props = new Properties();
+
+        // 1. Спочатку шукаємо зовнішній файл у файловій системі (поруч із JAR або за вказаним шляхом)
+        Path externalPath = Path.of(trimmedName);
+        if (Files.isRegularFile(externalPath)) {
+            try (InputStream input = Files.newInputStream(externalPath);
+                 InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                props.load(reader);
+                LOGGER.debug("Конфігурацію завантажено із зовнішнього файлу: {}", externalPath.toAbsolutePath());
+                return props;
+            } catch (IOException e) {
+                LOGGER.error("Помилка читання зовнішнього файлу властивостей: {}", externalPath, e);
+                throw new UncheckedIOException("Помилка читання зовнішніх властивостей", e);
+            }
+        }
+
+        // 2. Fallback: шукаємо файл у ресурсах (classpath, зручно для JUnit-тестів та IDE)
+        String normalizedResourceName = trimmedName.startsWith("/")
                 ? trimmedName.substring(1)
                 : trimmedName;
 
-        Properties props = new Properties();
-        try (InputStream input = Practice2.class.getClassLoader().getResourceAsStream(normalizedFileName)) {
+        try (InputStream input = Practice2.class.getClassLoader().getResourceAsStream(normalizedResourceName)) {
             if (input == null) {
-                LOGGER.error("Файл конфігурації не знайдено: {}", normalizedFileName);
-                throw new IllegalArgumentException("Файл не знайдено: " + normalizedFileName);
+                LOGGER.error("Файл конфігурації не знайдено ні на диску, ні в ресурсах: {}", trimmedName);
+                throw new IllegalArgumentException("Файл не знайдено: " + trimmedName);
             }
-            props.load(input);
-            LOGGER.debug("Конфігурацію успішно завантажено з {}", normalizedFileName);
+            try (InputStreamReader reader = new InputStreamReader(input, StandardCharsets.UTF_8)) {
+                props.load(reader);
+            }
+            LOGGER.debug("Конфігурацію завантажено з ресурсів (classpath): {}", normalizedResourceName);
         } catch (IOException e) {
-            LOGGER.error("Помилка читання файлу властивостей: {}", normalizedFileName, e);
+            LOGGER.error("Помилка читання файлу властивостей з ресурсів: {}", normalizedResourceName, e);
             throw new UncheckedIOException("Помилка читання властивостей", e);
         }
         return props;
@@ -54,13 +77,6 @@ public class Practice2 {
     /**
      * Генерує текстову таблицю множення в заданому діапазоні з певним кроком.
      * Для точних обчислень без втрати точності (особливо для float/double) використовується {@link BigDecimal}.
-     *
-     * @param type   назва числового типу даних ("byte", "short", "int", "long", "float", "double")
-     * @param minStr початкове значення діапазону у вигляді рядка
-     * @param maxStr кінцеве значення діапазону у вигляді рядка
-     * @param incStr крок (інкремент) у вигляді рядка
-     * @return відформатована таблиця множення у вигляді рядка
-     * @throws IllegalArgumentException якщо дані некоректні, крок <= 0, min > max або сталося переповнення типу
      */
     public String generateTable(String type, String minStr, String maxStr, String incStr) {
         if (type == null || minStr == null || maxStr == null || incStr == null) {

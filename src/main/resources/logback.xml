@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <!-- Відносний шлях: тека logs створиться у поточній робочій директорії запуску JVM -->
-    <property name="LOGS_DIR" value="logs" />
+    <!-- Шлях до теки логів: можна перевизначити через -DLOGS_DIR=/шлях, за замовчуванням — logs -->
+    <property name="LOGS_DIR" value="${LOGS_DIR:-logs}" />
 
     <!-- Вимкнути власні службові повідомлення Logback -->
     <statusListener class="ch.qos.logback.core.status.NopStatusListener" />
