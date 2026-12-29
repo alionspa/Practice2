@@ -133,4 +133,20 @@ class Practice2Test {
             assertNotNull(props, "Об'єкт Properties не повинен бути null");
         }, "Файл " + fileName + " має успішно завантажуватися з ресурсів");
     }
+
+    @Test
+    @DisplayName("Викидання IllegalArgumentException при перевищенні максимального розміру таблиці")
+    void testExceedingMaxStepsThrowsException() {
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> calculator.generateTable("int", "1", "1000000", "1"),
+                "Має викидатися виняток при занадто великому діапазоні (захист від OutOfMemoryError)"
+        );
+
+        assertTrue(
+                exception.getMessage().contains("Занадто великий розмір таблиці"),
+                "Очікувалося повідомлення про перевищення ліміту, але отримано: " + exception.getMessage()
+        );
+    }
+
 }
